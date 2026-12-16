@@ -19,6 +19,18 @@ jobs:
           unzip -q subtitulos.zip -d proyecto
           ls -la proyecto
 
+      - name: Preparar firma fija
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Firma fija activada"
+          else
+            echo "Sin secreto KEYSTORE_BASE64: se usa firma de depuración (no permite actualizar sin desinstalar)"
+          fi
+
       - name: Instalar JDK 17
         uses: actions/setup-java@v4
         with:
@@ -32,6 +44,10 @@ jobs:
 
       - name: Compilar APK debug
         working-directory: proyecto
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle --no-daemon assembleDebug
 
       - name: Subir APK
